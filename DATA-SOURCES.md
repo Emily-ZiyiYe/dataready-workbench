@@ -1,0 +1,6 @@
+# Data sources and use
+
+- NYC Taxi and Limousine Commission, TLC Trip Record Data, January–March 2024 Yellow Taxi trip records. Official landing page: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page. NYC terms: https://www.nyc.gov/main/terms-of-use. Three source downloads and checksums are pinned in dataready/source-manifest.json. The publisher describes the trip fields and limitations of vendor-supplied data.
+- CDC/NCHS, NHANES 2017–2018. Demographics and weights: https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm. Medical conditions: https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.htm. Weight selection: https://wwwn.cdc.gov/nchs/nhanes/tutorials/Weighting.aspx. Files are fetched from CDC and joined by SEQN. The delivered survey evidence uses aggregate cells.
+- The two sample CSVs in dataready/samples were constructed for this workbench. They contain synthetic records and intentionally injected issues. They establish expected workflow behavior for fixed inputs.
+- Source files remain hosted by the corresponding agencies. Replays use download and integrity checking. This source package omits both agency datasets and contains no controlled Scottish Health Survey data. Review provider terms for any downstream redistribution.

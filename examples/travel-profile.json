@@ -1,0 +1,14 @@
+{
+  "seed": 17,
+  "identity": ["trip_id"],
+  "strata": ["zone"],
+  "quality": ["note"],
+  "budget": 4,
+  "fields": {
+    "trip_id": {"kind": "text", "required": true},
+    "zone": {"kind": "text", "required": true},
+    "hour": {"kind": "integer", "required": true, "min": 0, "max": 23},
+    "duration": {"kind": "number", "required": true, "min": 0.01, "max": 180},
+    "note": {"kind": "text"}
+  }
+}

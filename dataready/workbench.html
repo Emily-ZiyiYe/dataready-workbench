@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataReady Workbench</title>
+<style>
+:root{font:16px/1.55 system-ui,sans-serif;color:#152c38;background:#edf3f2;--sea:#126a63;--line:#c9d9d7;--paper:#fff}
+*{box-sizing:border-box}body{margin:0}header{background:#122e3c;color:#fff;padding:24px max(6%,calc((100% - 1160px)/2));border-bottom:5px solid #239981}header strong{font:700 1.65rem Georgia,serif}header span{margin-left:14px;color:#cae4df}main{max-width:1160px;margin:35px auto;padding:0 24px;display:grid;grid-template-columns:minmax(280px,345px) minmax(0,1fr);gap:25px;align-items:start}
+section,form{border:1px solid var(--line);background:var(--paper);padding:24px;min-width:0}h1,h2,h3{margin:0 0 12px;line-height:1.15}h1,h2{font-family:Georgia,serif}h1{font-size:1.8rem}h2{font-size:1.65rem}h3{font-size:1rem;margin-top:26px}p{margin:8px 0 16px}
+label{display:block;margin-top:15px;font-weight:650}select,input{margin-top:5px;width:100%;border:1px solid #8eaaa5;padding:9px;font:inherit;background:#f8fcfb;color:inherit}
+button{margin-top:19px;padding:11px 17px;background:var(--sea);color:#fff;font:inherit;font-weight:700;border:0;cursor:pointer}
+button:disabled{opacity:.65;cursor:wait}:focus-visible{outline:3px solid #bd6524;outline-offset:3px}
+#status{min-height:28px;margin-top:15px;color:#27584f}#status[data-error]{color:#9c3325}
+small{color:#476069}form small{display:block;margin-top:4px}.file-input{position:absolute;width:1px;height:1px;opacity:0}.file-picker{margin-top:5px;display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #8eaaa5;background:#f8fcfb;overflow-wrap:anywhere}.file-picker label{margin:0;background:#e0efed;border:1px solid #a8c4bf;padding:4px 8px;cursor:pointer;white-space:nowrap}.file-input:focus-visible+.file-picker label{outline:3px solid #bd6524;outline-offset:2px}.field-name{display:block;margin-top:15px;font-weight:650}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metrics div{border-bottom:2px solid #70a79e;padding:10px;background:#eaf4f1}.metrics strong{display:block;font:700 1.6rem Georgia,serif}
+table{width:100%;border-collapse:collapse;margin-top:8px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}th:last-child,td:last-child{text-align:right}a{color:#09675e;font-weight:650}.downloads{display:flex;flex-wrap:wrap;gap:14px}code{font-size:.93em;overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:750px){main{grid-template-columns:1fr;margin-top:20px;padding:0 14px}header{padding:13px 18px}section,form{padding:18px}}
+</style>
+</head>
+<body>
+<header><strong>DataReady</strong><span>Local data workbench</span></header>
+<main>
+<form id="form">
+<h1>Prepare a dataset</h1>
+<label for="profile">Field profile</label>
+<select id="profile"><option value="travel">Travel records</option><option value="survey">Survey responses</option><option value="sensor">Sensor readings</option></select>
+<span class="field-name">CSV or Parquet file</span>
+<input class="file-input" id="source" type="file" accept=".csv,.parquet" aria-label="CSV or Parquet file">
+<div class="file-picker"><label for="source">Choose file</label><span id="file-name">No file selected</span></div>
+<small>Leave empty to run the bundled synthetic sample.</small>
+<label for="budget">Sample budget</label>
+<input id="budget" type="number" min="1" step="1" placeholder="Keep every clean row">
+<small>Set at least one place per observed group.</small>
+<button id="run">Run preparation</button>
+<p id="status" role="status" aria-live="polite">Ready</p>
+</form>
+<section aria-labelledby="result-title">
+<h2 id="result-title">Run results</h2>
+<p id="empty">Run a sample or file to inspect the data quality checks and download the outputs.</p>
+<div id="result" hidden>
+<div class="metrics"><div><strong id="rowsIn"></strong>Input rows</div><div><strong id="rowsClean"></strong>Clean rows</div><div><strong id="rowsSelected"></strong>Selected rows</div></div>
+<h3>Quality checks</h3>
+<table><thead><tr><th scope="col">Issue</th><th scope="col">Occurrences</th></tr></thead><tbody id="issues"></tbody></table>
+<h3>Coverage and trace</h3>
+<p id="coverage"></p>
+<p>Run ID <code id="runId"></code></p>
+<p class="downloads" id="downloads"></p>
+</div>
+</section>
+</main>
+<script>
+const by = id => document.getElementById(id);
+by('source').addEventListener('change', () => {
+  by('file-name').textContent=by('source').files[0]?.name || 'No file selected';
+});
+by('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = by('run');
+  const status = by('status');
+  const file = by('source').files[0];
+  const query = new URLSearchParams({profile:by('profile').value});
+  if (by('budget').value) query.set('budget',by('budget').value);
+  if (file) query.set('suffix',file.name.slice(file.name.lastIndexOf('.')).toLowerCase());
+  button.disabled=true;
+  status.removeAttribute('data-error');
+  status.textContent='Running…';
+  try {
+    const response=await fetch('/api/run?'+query,{method:'POST',body:file||''});
+    const record=await response.json();
+    if (!response.ok) throw new Error(record.error||'Run failed.');
+    by('rowsIn').textContent=record.rows_in;
+    by('rowsClean').textContent=record.rows_clean;
+    by('rowsSelected').textContent=record.rows_selected;
+    by('runId').textContent=record.run_id;
+    by('coverage').textContent=record.strata_selected+' of '+record.strata_clean+' clean strata represented';
+    const issues = Object.entries(record.issues);
+    by('issues').replaceChildren(...(issues.length ? issues : [['No issues',0]]).map(([name,count])=>{
+      const row=document.createElement('tr');
+      row.insertCell().textContent=name;
+      row.insertCell().textContent=count;
+      return row;
+    }));
+    by('downloads').replaceChildren(...Object.entries({
+      'report.json':'Run report', 'issues.csv':'Issue trace', 'clean.csv':'Clean data', 'selected.csv':'Selected data'
+    }).map(([name,label])=>{
+      const link=document.createElement('a');
+      link.href='/download/'+record.run_id+'/'+name;
+      link.textContent=label;
+      return link;
+    }));
+    by('empty').hidden=true;
+    by('result').hidden=false;
+    status.textContent='Run complete';
+  } catch(error) {
+    status.dataset.error='';
+    status.textContent=error.message;
+  } finally { button.disabled=false; }
+});
+</script>
+</body>
+</html>

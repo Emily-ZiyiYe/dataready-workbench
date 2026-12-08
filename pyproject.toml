@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dataready-workbench"
+version = "0.2.0"
+description = "Local workbench for traceable data preparation and benchmark replay"
+requires-python = ">=3.12,<3.13"
+dependencies = ["duckdb==1.4.4", "pandas==2.3.3", "scikit-learn==1.8.0", "psutil==7.2.2"]
+
+[project.scripts]
+dataready = "dataready.cli:main"
+
+[tool.setuptools.package-data]
+dataready = ["workbench.html", "source-manifest.json", "samples/*.csv"]
+
+[tool.setuptools.packages.find]
+include = ["dataready*"]

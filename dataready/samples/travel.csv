@@ -1,0 +1,13 @@
+trip_id,zone,hour,duration,note
+t01,North,8,14,observed
+t02,South,9,21,observed
+t03,North,13,9,
+t04,East,18,18,observed
+t05,West,20,23,observed
+t06,East,11,15,
+t07,West,5,32,observed
+t08,South,7,17,
+t01,North,8,14,observed
+t09,North,31,16,observed
+t10,East,9,unknown,observed
+t11,West,16,,observed

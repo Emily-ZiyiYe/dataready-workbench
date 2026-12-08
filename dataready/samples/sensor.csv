@@ -1,0 +1,15 @@
+reading_id,site,temperature_c,humidity_pct,calibration
+a1,north,20,44,verified
+a2,north,21,,UNKNOWN
+a3,north,20,43,verified
+a4,north,19,46,UNKNOWN
+b1,south,17,55,verified
+b2,south,18,,verified
+b3,south,19,51,verified
+b4,south,18,,UNKNOWN
+c1,west,25,40,verified
+c2,west,25,,UNKNOWN
+c3,west,24,42,verified
+c4,west,23,39,verified
+b1,south,17,55,verified
+c5,west,120,42,verified
