@@ -1,0 +1,37 @@
+name: Publish the verified DataReady 0.2.0 archive
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-0.2.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publish-dataready-020
+jobs:
+  release:
+    if: github.repository == 'Emily-ZiyiYe/dataready-workbench' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source, populate repository and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.2.0 >/dev/null 2>&1; then exit 0; fi
+          archive="$RUNNER_TEMP/DataReady-Workbench-0.2.0.zip"
+          curl -fsSL --retry 3 https://zenodo.org/api/records/24749221/files/DataReady-Workbench-0.2.0.zip/content -o "$archive"
+          echo "da6bbba31c9a6f3c404cc33e8bb300c61023023ba707da9752aa3957720c24cd  $archive" | sha256sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP/verified"
+          rsync -a --exclude='.github/' "$RUNNER_TEMP/verified/DataReady/" ./
+          cat >> README.md <<'END'
+
+          ## Published archive
+
+          [Download DataReady Workbench 0.2.0](https://github.com/Emily-ZiyiYe/dataready-workbench/releases/download/v0.2.0/DataReady-Workbench-0.2.0.zip) or [cite the Zenodo record](https://doi.org/10.5281/zenodo.24749221). The named release attachment is the original Zenodo archive, including its validation workflow. The project source is publicly downloadable. All other rights are reserved. Third-party components retain their respective licenses.
+          END
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- .
+          if ! git diff --cached --quiet; then git commit -m 'Import the verified Zenodo 0.2.0 source snapshot'; git push origin HEAD:main; fi
+          gh release create v0.2.0 "$archive" --target "$(git rev-parse HEAD)" --title 'DataReady Workbench 0.2.0' --notes 'Local data preparation, stratified sampling and audit reports. The named ZIP matches the Zenodo archive byte for byte. DOI: https://doi.org/10.5281/zenodo.24749221. The project source is publicly downloadable; all other rights are reserved. Third-party components retain their respective licenses.'
